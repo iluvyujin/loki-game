@@ -1,0 +1,18 @@
+{
+  "name": "loki-god-of-time",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "《洛基：時間之神》3D 劇情冒險遊戲（序章與第一章）",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

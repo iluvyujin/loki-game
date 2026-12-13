@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>洛基：時間之神 — 阿斯嘉編年史</title>
+</head>
+<body>
+  <!-- 3D 渲染畫布容器 -->
+  <div id="canvas-container"></div>
+
+  <!-- 載入畫面 -->
+  <div id="loading-screen" class="overlay active">
+    <div class="loading-box">
+      <div class="rune-ring"></div>
+      <div class="loading-title">洛基：時間之神</div>
+      <div class="loading-sub" id="loading-text">正在構築阿斯嘉金宮……</div>
+      <div class="loading-bar-track">
+        <div class="loading-bar-fill" id="loading-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全域右上角音效／原創配樂／本機 MP3 控制列（絕不自動播放，全畫面含標題皆可操作） -->
+  <div id="global-audio-bar" class="global-audio-bar">
+    <button id="btn-audio-toggle" class="hud-chip" title="手動開啟或關閉遊戲音效（預設靜音）">
+      <span id="audio-icon">🔇</span>
+      <span id="audio-label">音效：關</span>
+    </button>
+    <button id="btn-music-toggle" class="hud-chip" title="開啟或關閉原創洛基主題合成配樂（預設關閉，絕不自動播放）">
+      <span id="music-icon">🎵</span>
+      <span id="music-label">配樂：關</span>
+    </button>
+    <button id="btn-mp3-toggle" class="hud-chip" title="展開配樂編曲資訊與本機 MP3 播放器（不上傳檔案）">
+      <span>🎧</span>
+      <span id="mp3-chip-label">MP3</span>
+    </button>
+  </div>
+
+  <!-- 配樂與本機 MP3 播放器浮動抽屜面板 -->
+  <div id="music-drawer" class="music-drawer hidden">
+    <div class="music-drawer-header">
+      <div>
+        <div class="music-drawer-sub">ORIGINAL SYNTH &amp; LOCAL PLAYER</div>
+        <div class="music-drawer-title">洛基主題配樂與本機 MP3</div>
+      </div>
+      <button id="btn-close-music-drawer" class="btn-icon-close">✕</button>
+    </div>
+
+    <div class="music-section">
+      <div class="music-section-label">目前章節原創合成編曲（絕不自動播放）</div>
+      <div class="music-track-row">
+        <span id="music-track-name" class="music-track-name">序幕・北歐命運豎琴</span>
+        <button id="btn-drawer-synth" class="btn-mini">開啟配樂</button>
+      </div>
+    </div>
+
+    <div class="music-section">
+      <div class="music-section-label">本機 MP3 播放器（僅於瀏覽器播放，不上傳）</div>
+      <input type="file" id="mp3-file-input" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" multiple hidden />
+      <button id="btn-mp3-pick" class="btn-mp3-pick">📂 選擇本機音樂檔案（MP3 / WAV / OGG）</button>
+      <div id="mp3-track-name" class="mp3-track-name">尚未載入本機音檔</div>
+      <div class="mp3-controls-row">
+        <button id="btn-mp3-prev" class="btn-mini" title="上一首">⏮</button>
+        <button id="btn-mp3-play" class="btn-mini btn-mini-primary" title="播放／暫停">▶ 播放</button>
+        <button id="btn-mp3-next" class="btn-mini" title="下一首">⏭</button>
+        <button id="btn-mp3-stop" class="btn-mini" title="停止">⏹</button>
+      </div>
+      <div class="mp3-vol-row">
+        <span>音量</span>
+        <input type="range" id="mp3-volume-slider" min="0" max="100" value="65" />
+      </div>
+      <div class="music-drawer-note">開啟本機 MP3 時會自動暫停原創合成配樂，互不干擾。</div>
+    </div>
+  </div>
+
+  <!-- 標題／開始畫面 -->
+  <div id="title-screen" class="overlay">
+    <div class="title-backdrop"></div>
+    <div class="title-content">
+      <div class="title-crest">✦ 阿斯嘉編年史 · 完整版 ✦</div>
+      <h1 class="game-title">洛基：時間之神</h1>
+      <p class="game-subtitle">序章・出生 ｜ 第一章・童年 ｜ 第二章・長大 ｜ 第三章・紐約 ｜ 第四章・TVA ｜ 第五章・時間滑移 ｜ 終章・時間之神 ｜ 世界樹</p>
+      <div class="title-divider"></div>
+      <p class="title-tagline">
+        從約頓海姆被藏起的孩子，到親手握住萬千瀕死時間分支、坐上世界樹王座的時間之神——陪洛基走完他完整的一生。
+      </p>
+
+      <div class="title-actions">
+        <button id="btn-start-game" class="btn-primary">從序章開始旅程</button>
+        <button id="btn-title-worldtree" class="btn-secondary">🌳 直達世界樹自由模式</button>
+      </div>
+
+      <div class="title-chapter-select">
+        <div class="chapter-select-label">章節直達選擇</div>
+        <div class="chapter-select-grid" id="title-chapter-grid">
+          <button class="chapter-pill" data-chapter="0">序章・出生</button>
+          <button class="chapter-pill" data-chapter="1">第 1 章・童年</button>
+          <button class="chapter-pill" data-chapter="2">第 2 章・長大</button>
+          <button class="chapter-pill" data-chapter="3">第 3 章・紐約</button>
+          <button class="chapter-pill" data-chapter="4">第 4 章・TVA</button>
+          <button class="chapter-pill" data-chapter="5">第 5 章・時間滑移</button>
+          <button class="chapter-pill highlight-gold" data-chapter="6">終章・時間之神</button>
+          <button class="chapter-pill highlight-emerald" data-chapter="7">🌳 世界樹自由模式</button>
+        </div>
+      </div>
+
+      <div class="controls-card">
+        <div class="controls-card-title">操作說明</div>
+        <div class="controls-grid">
+          <div class="control-item"><kbd>W A S D</kbd><span>移動／飛艇轉向</span></div>
+          <div class="control-item"><kbd>滑鼠左鍵拖曳</kbd><span>旋轉第三人稱視角</span></div>
+          <div class="control-item"><kbd>E / F</kbd><span>對話互動・握住分支／近戰・摧毀織布機</span></div>
+          <div class="control-item"><kbd>X 鍵</kbd><span>第五章：時間滑移倒帶重做</span></div>
+          <div class="control-item"><kbd>1 2 3 4 / Q R T</kbd><span>幻術・變形・隱形・奇塔瑞・念力・權杖・時間門</span></div>
+          <div class="control-item"><kbd>C 鍵 / 右上音訊</kbd><span>切換變體皮膚／手動開啟配樂與本機 MP3</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 序章與虛空墜落通用電影字幕層 -->
+  <div id="prologue-screen" class="overlay">
+    <div class="letterbox top"></div>
+    <div class="prologue-chapter-tag" id="prologue-tag">序章 · 約頓海姆</div>
+    <div class="prologue-subtitle-wrap">
+      <p class="prologue-subtitle" id="prologue-subtitle"></p>
+    </div>
+    <div class="letterbox bottom">
+      <div class="prologue-controls">
+        <span class="prologue-hint">按 <kbd>空白鍵</kbd> 或點擊畫面繼續</span>
+        <button id="btn-skip-prologue" class="btn-ghost">跳過序章</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第二章場景轉場幕 -->
+  <div id="scene-transition" class="overlay">
+    <div class="transition-box">
+      <div class="transition-sub" id="transition-sub">第二章 · 場景一</div>
+      <div class="transition-main" id="transition-main">加冕典禮</div>
+    </div>
+  </div>
+
+  <!-- 遊戲主 HUD -->
+  <div id="hud" class="hidden">
+    <!-- 左上：任務提示面板＋第二章血量條 -->
+    <div class="hud-top-left">
+      <div class="hud-panel quest-panel">
+        <div class="chapter-badge" id="hud-chapter-badge">第一章 · 阿斯嘉王宮花園</div>
+        <div class="quest-title" id="hud-quest-title">母親的魔法課</div>
+        <div class="quest-objective" id="hud-quest-objective">前往花園中庭與弗麗嘉對話</div>
+        <div class="quest-progress" id="hud-quest-progress">進度 1 / 5</div>
+      </div>
+
+      <div class="hud-panel hp-panel hidden" id="player-hp-panel">
+        <div class="hp-header">
+          <span class="hp-label">洛基生命值</span>
+          <span class="hp-value" id="hud-hp-text">100 / 100</span>
+        </div>
+        <div class="hp-track">
+          <div class="hp-fill" id="hud-hp-fill" style="width: 100%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 中上方：索爾 Boss 專注值計量條（僅彩虹橋決戰顯示） -->
+    <div class="boss-bar-panel hidden" id="boss-bar-panel">
+      <div class="boss-bar-header">
+        <span class="boss-bar-name" id="boss-bar-name">雷神 索爾 — 專注值</span>
+        <span class="boss-bar-pct" id="boss-bar-pct">100%</span>
+      </div>
+      <div class="boss-bar-track">
+        <div class="boss-bar-fill" id="boss-bar-fill" style="width: 100%;"></div>
+      </div>
+    </div>
+
+    <!-- 右上：故事碎片收集＋變體皮膚＋回世界樹（位於全域音訊列正下方） -->
+    <div class="hud-top-right">
+      <button id="btn-shards" class="hud-chip" title="檢視已收集的故事碎片">
+        <span class="shard-icon">◆</span>
+        <span>故事碎片 <strong id="hud-shard-count">0</strong> / <span id="hud-shard-total">5</span></span>
+      </button>
+      <button id="btn-skins" class="hud-chip hidden" title="切換 10 套洛基變體皮膚（快捷鍵 C）">
+        <span>🎭</span>
+        <span>變體皮膚</span>
+      </button>
+      <button id="btn-return-worldtree" class="hud-chip hidden" title="隨時返回世界樹自由模式選章或換裝">
+        <span>🌳</span>
+        <span>回世界樹</span>
+      </button>
+    </div>
+
+    <!-- 第五章蒙太奇嘗試計數器 -->
+    <div id="timeslip-counter" class="timeslip-counter hidden">
+      <div class="timeslip-attempt" id="timeslip-attempt">第 1 次嘗試</div>
+      <div class="timeslip-years" id="timeslip-years">經過時間：0 年</div>
+      <div class="timeslip-status" id="timeslip-status">校準織布機中……</div>
+    </div>
+
+    <!-- 終章握住分支：人生片段閃回字幕卡 -->
+    <div id="flashback-banner" class="flashback-banner hidden">
+      <div class="flashback-title" id="flashback-title">分支 I · 約頓海姆與金宮童年</div>
+      <div class="flashback-text" id="flashback-text"></div>
+    </div>
+
+    <!-- 畫面中央偏上：提示橫幅 -->
+    <div id="toast-banner" class="toast-banner hidden">
+      <div class="toast-title" id="toast-title"></div>
+      <div class="toast-body" id="toast-body"></div>
+    </div>
+
+    <!-- 互動提示 -->
+    <div id="interact-prompt" class="interact-prompt hidden">
+      <kbd>E</kbd>
+      <span id="interact-label">互動</span>
+    </div>
+
+    <!-- 權杖瞄準準星（第三章持有權杖時顯示） -->
+    <div id="scepter-reticle" class="scepter-reticle hidden" aria-hidden="true">
+      <div class="reticle-ring"></div>
+      <div class="reticle-dot"></div>
+    </div>
+
+    <!-- 奇塔瑞飛艇／利維坦背部 HUD（第三章空戰、街頭騎飛艇與站上利維坦背部顯示） -->
+    <div id="flight-hud" class="flight-hud hidden">
+      <div class="flight-hud-row">
+        <span id="flight-label-left">🚀 飛艇航速 <strong id="flight-speed">125</strong> km/h</span>
+        <span id="flight-label-right">✦ 高樓檢查點 <strong id="flight-rings">0 / 5</strong></span>
+      </div>
+      <div class="flight-boost-wrap">
+        <span>加速能量</span>
+        <div class="flight-boost-track">
+          <div class="flight-boost-fill" id="flight-boost-fill" style="width: 100%;"></div>
+        </div>
+      </div>
+      <div class="flight-controls-tip" id="flight-controls-tip">
+        <kbd>A / D</kbd> 傾斜轉向　<kbd>W / S</kbd> 升降　<kbd>Shift / 空白鍵</kbd> 加速尾焰　<kbd>右鍵 / G</kbd> 權杖射擊　<kbd>V</kbd> 降落利維坦
+      </div>
+    </div>
+
+    <!-- 底部中央：動態技能列與操作提示列 -->
+    <div class="hud-bottom">
+      <div class="skill-bar" id="skill-bar">
+        <button class="skill-slot" id="skill-1" data-skill="1" title="施放小幻術：召喚幻術蝴蝶並製造假聲音引開守衛">
+          <span class="skill-key">1</span>
+          <span class="skill-icon" id="skill-1-icon">🦋</span>
+          <span class="skill-name" id="skill-1-name">小幻術</span>
+          <div class="skill-cooldown-mask" id="skill-1-cd"></div>
+          <span class="skill-cooldown-text" id="skill-1-cd-text"></span>
+        </button>
+        <button class="skill-slot" id="skill-2" data-skill="2" title="變身為翡翠小蛇潛行，靠近索爾可觸發惡作劇">
+          <span class="skill-key">2</span>
+          <span class="skill-icon" id="skill-2-icon">🐍</span>
+          <span class="skill-name" id="skill-2-name">變蛇</span>
+          <div class="skill-cooldown-mask" id="skill-2-cd"></div>
+          <span class="skill-cooldown-text" id="skill-2-cd-text"></span>
+        </button>
+        <button class="skill-slot" id="skill-3" data-skill="3" title="短暫隱形 3 秒，避開守衛視線">
+          <span class="skill-key">3</span>
+          <span class="skill-icon" id="skill-3-icon">✨</span>
+          <span class="skill-name" id="skill-3-name">隱形</span>
+          <div class="skill-cooldown-mask" id="skill-3-cd"></div>
+          <span class="skill-cooldown-text" id="skill-3-cd-text"></span>
+        </button>
+        <button class="skill-slot hidden" id="skill-q" data-skill="Q" title="施放念力震波：掀翻附近物件並強力推開敵人">
+          <span class="skill-key">Q</span>
+          <span class="skill-icon" id="skill-q-icon">🌀</span>
+          <span class="skill-name" id="skill-q-name">念力</span>
+          <div class="skill-cooldown-mask" id="skill-q-cd"></div>
+          <span class="skill-cooldown-text" id="skill-q-cd-text"></span>
+        </button>
+        <button class="skill-slot hidden" id="skill-f" data-skill="F" title="雙匕首三段連擊（隱形或繞背施放觸發高額背刺）">
+          <span class="skill-key">F</span>
+          <span class="skill-icon" id="skill-f-icon">🗡️</span>
+          <span class="skill-name" id="skill-f-name">匕首連段</span>
+          <div class="skill-cooldown-mask" id="skill-f-cd"></div>
+          <span class="skill-cooldown-text" id="skill-f-cd-text"></span>
+        </button>
+        <button class="skill-slot hidden" id="skill-g" data-skill="G" title="權杖射擊（滑鼠右鍵或按住 G 鍵）：朝準星方向射出藍色能量彈，可擊毀利維坦背部裝甲節點">
+          <span class="skill-key">G/右鍵</span>
+          <span class="skill-icon" id="skill-g-icon">🔵</span>
+          <span class="skill-name" id="skill-g-name">權杖射擊</span>
+          <div class="skill-cooldown-mask" id="skill-g-cd"></div>
+          <span class="skill-cooldown-text" id="skill-g-cd-text"></span>
+        </button>
+        <button class="skill-slot hidden" id="skill-r" data-skill="R" title="心靈操控（R 鍵）：操控鷹眼／神盾局特工倒戈幫打，或向復仇者發射高威壓心靈光束">
+          <span class="skill-key">R</span>
+          <span class="skill-icon" id="skill-r-icon">💠</span>
+          <span class="skill-name" id="skill-r-name">心靈操控</span>
+          <div class="skill-cooldown-mask" id="skill-r-cd"></div>
+          <span class="skill-cooldown-text" id="skill-r-cd-text"></span>
+        </button>
+        <button class="skill-slot hidden" id="skill-4" data-skill="4" title="號令奇塔瑞：召喚奇塔瑞步兵友軍支援並牽制復仇者聯盟">
+          <span class="skill-key">4</span>
+          <span class="skill-icon" id="skill-4-icon">⚔️</span>
+          <span class="skill-name" id="skill-4-name">號令奇塔瑞</span>
+          <div class="skill-cooldown-mask" id="skill-4-cd"></div>
+          <span class="skill-cooldown-text" id="skill-4-cd-text"></span>
+        </button>
+        <button class="skill-slot hidden" id="skill-v" data-skill="V" title="奇塔瑞飛行器（V 鍵）：召喚飛艇起飛穿梭高樓、降落至利維坦背部、或降落回街道">
+          <span class="skill-key">V</span>
+          <span class="skill-icon" id="skill-v-icon">🛸</span>
+          <span class="skill-name" id="skill-v-name">騎乘飛艇</span>
+          <div class="skill-cooldown-mask" id="skill-v-cd"></div>
+          <span class="skill-cooldown-text" id="skill-v-cd-text"></span>
+        </button>
+        <button class="skill-slot hidden" id="skill-t" data-skill="T" title="TemPad 時間門：開啟橘色傳送門，在指定時間錨點之間傳送">
+          <span class="skill-key">T</span>
+          <span class="skill-icon" id="skill-t-icon">🚪</span>
+          <span class="skill-name" id="skill-t-name">時間門</span>
+          <div class="skill-cooldown-mask" id="skill-t-cd"></div>
+          <span class="skill-cooldown-text" id="skill-t-cd-text"></span>
+        </button>
+        <button class="skill-slot hidden" id="skill-x" data-skill="X" title="時間滑移倒帶（X 鍵）：回溯數秒前或檢查點重來，避免失誤">
+          <span class="skill-key">X</span>
+          <span class="skill-icon" id="skill-x-icon">⏪</span>
+          <span class="skill-name" id="skill-x-name">時間倒帶</span>
+          <div class="skill-cooldown-mask" id="skill-x-cd"></div>
+          <span class="skill-cooldown-text" id="skill-x-cd-text"></span>
+        </button>
+        <button class="skill-slot hidden" id="skill-c" data-skill="C" title="變體皮膚聖壇（C 鍵）：即時切換 10 套洛基變體造型">
+          <span class="skill-key">C</span>
+          <span class="skill-icon" id="skill-c-icon">🎭</span>
+          <span class="skill-name" id="skill-c-name">變體皮膚</span>
+          <div class="skill-cooldown-mask" id="skill-c-cd"></div>
+          <span class="skill-cooldown-text" id="skill-c-cd-text"></span>
+        </button>
+      </div>
+      <div class="controls-strip" id="controls-strip">
+        <span><kbd>WASD</kbd> 移動</span>
+        <span><kbd>Shift</kbd> 跑步</span>
+        <span><kbd>滑鼠拖曳</kbd> 旋轉視角</span>
+        <span><kbd>E</kbd> 互動</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 對話框 -->
+  <div id="dialogue-overlay" class="hidden">
+    <div class="dialogue-box">
+      <div class="dialogue-header">
+        <div class="speaker-emblem" id="dialogue-emblem"></div>
+        <div class="speaker-meta">
+          <div class="speaker-name" id="dialogue-speaker">洛基</div>
+          <div class="speaker-role" id="dialogue-role">阿斯嘉二王子</div>
+        </div>
+      </div>
+      <div class="dialogue-text" id="dialogue-text"></div>
+      <div class="dialogue-choices" id="dialogue-choices"></div>
+      <div class="dialogue-footer" id="dialogue-footer">
+        <button id="btn-dialogue-next" class="btn-dialogue-next">繼續 ▸</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TVA 中庭玻璃電梯樓層選擇面板（第四章多層室內地圖專用） -->
+  <div id="tva-elevator-modal" class="overlay">
+    <div class="tva-elevator-card">
+      <div class="tva-elevator-header">
+        <div>
+          <div class="tva-elevator-sub">TIME VARIANCE AUTHORITY · CENTRAL ATRIUM LIFT</div>
+          <h2>中庭玻璃電梯 — 選擇樓層</h2>
+        </div>
+        <button id="btn-close-elevator" class="btn-icon-close">✕</button>
+      </div>
+      <div class="tva-elevator-current">目前位置：<strong id="elevator-current-floor">1F 接待大廳與中庭</strong></div>
+      <div class="tva-elevator-buttons" id="tva-elevator-buttons"></div>
+      <div class="tva-elevator-hint">提示：除了搭乘中央玻璃電梯，也可沿中庭直梯與「螺旋梯」徒步爬上爬下！</div>
+    </div>
+  </div>
+
+  <!-- 故事碎片圖鑑彈窗 -->
+  <div id="shards-modal" class="overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>故事碎片紀錄</h2>
+        <button id="btn-close-shards" class="btn-icon-close">✕</button>
+      </div>
+      <div class="shards-list" id="shards-list"></div>
+    </div>
+  </div>
+
+  <!-- 變體皮膚選擇彈窗（世界樹自由模式與重玩支援全 10 套皮膚即時切換） -->
+  <div id="skin-modal" class="overlay">
+    <div class="modal-card skin-modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="skin-modal-sub">VARIANT WARDROBE · 10 PLAYABLE SKINS</div>
+          <h2>洛基變體皮膚聖壇</h2>
+        </div>
+        <button id="btn-close-skins" class="btn-icon-close">✕</button>
+      </div>
+      <div class="skin-modal-hint">選擇任一變體造型立即在世界樹換裝，前往其他章節重玩時也會保留你的選擇！</div>
+      <div class="skin-grid" id="skin-grid"></div>
+      <div class="skin-modal-footer">
+        <button id="btn-skin-default" class="btn-secondary">恢復跟隨各章節預設造型</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 閃光與時間滑移扭曲遮罩 -->
+  <div id="screen-flash"></div>
+  <div id="timeslip-flash"></div>
+
+  <!-- 第一章結尾畫面 -->
+  <div id="chapter-end-screen" class="overlay">
+    <div class="end-card">
+      <div class="end-crest">✦ 第一章完成 ✦</div>
+      <h2 class="end-title">金宮的陰影</h2>
+      <p class="end-quote">
+        「他們都說光只會照在雷霆之上。那麼，我就把陰影變成自己的王國。」
+      </p>
+
+      <div class="end-unlock-box">
+        <div class="unlock-badge">新能力解鎖</div>
+        <div class="unlock-name">完整分身・變形他人・念力與雙匕首</div>
+        <div class="unlock-desc">
+          經歷金宮花園的幻術風暴後，成長為詭計之神的洛基掌握了完整分身換位、變形守衛混入、隱形背刺與念力震盪，即將在第二章迎戰命運轉折。
+        </div>
+      </div>
+
+      <div class="end-summary" id="end-summary"></div>
+
+      <div class="end-teaser">
+        <div class="teaser-label">下一章 · 第二章：王座與霜寒</div>
+        <p>
+          索爾的加冕典禮即將在阿斯嘉王宮大廳舉行。戴上彎角金盔的洛基潛入寶庫引來冰霜巨人，卻在約頓海姆的風雪中揭開令自己震驚的身世真相——王座、背叛與彩虹橋的決戰，正等待著他……
+        </p>
+      </div>
+
+      <div class="end-actions">
+        <button id="btn-enter-chapter2" class="btn-primary">進入第二章</button>
+        <button id="btn-replay-chapter" class="btn-secondary">重新遊玩第一章</button>
+        <button id="btn-back-title" class="btn-secondary">回到標題畫面</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第二章結尾畫面 -->
+  <div id="chapter2-end-screen" class="overlay">
+    <div class="end-card">
+      <div class="end-crest">✦ 第二章完成 ✦</div>
+      <h2 class="end-title">王座與霜寒</h2>
+      <p class="end-quote">
+        「我本可以做到的，父親……既然阿斯嘉不願承認我，那我就為自己奪下一座新世界。」
+      </p>
+
+      <div class="end-unlock-box">
+        <div class="unlock-badge">命運轉折</div>
+        <div class="unlock-name">虛空中的奇異權杖</div>
+        <div class="unlock-desc">
+          墜入彩虹橋下的浩瀚虛空後，洛基並未隕落。在宇宙幽暗的邊緣，他與未知勢力達成交易，握住散發幽藍光芒的心靈權杖，將目光投向索爾珍視的中庭世界。
+        </div>
+      </div>
+
+      <div class="end-summary" id="ch2-end-summary"></div>
+
+      <div class="end-teaser">
+        <div class="teaser-label">下一章預告 · 第三章：攻擊紐約</div>
+        <p>
+          神盾局基地的宇宙魔方驟然開啟藍色傳送門，詭計之神率領齊塔瑞大軍降臨曼哈頓上空！在摩天樓與煙火交織的紐約街頭，洛基將以雙匕首、幻影分身與心靈權杖，迎戰地球最強的復仇者聯盟……
+        </p>
+      </div>
+
+      <div class="end-actions">
+        <button id="btn-enter-chapter3" class="btn-primary">進入第三章</button>
+        <button id="btn-replay-chapter2" class="btn-secondary">重新遊玩第二章</button>
+        <button id="btn-ch2-back-title" class="btn-secondary">回到標題畫面</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第三章結尾畫面 -->
+  <div id="chapter3-end-screen" class="overlay">
+    <div class="end-card end-card-tva">
+      <div class="end-crest tva-crest">✦ 第三章完成 ✦</div>
+      <h2 class="end-title">攻擊紐約</h2>
+      <p class="end-quote">
+        「我帶著神聖的使命降臨中庭……卻在逃離復仇者的那一刻，踏進了連神祇都無法逃脫的時間門。」
+      </p>
+
+      <div class="end-unlock-box tva-box">
+        <div class="unlock-badge tva-badge">時間分支事件</div>
+        <div class="unlock-name">偏離神聖時間線 · 時間變異管理局（TVA）</div>
+        <div class="unlock-desc">
+          憑藉滾到腳邊的宇宙魔方逃出生天，洛基意外製造了一條不被允許的時間分支。隨著燃燒著琥珀光芒的橘色時間門開啟，TVA 獵人將這位時間犯押往超越九界與多元宇宙的神秘機構。
+        </div>
+      </div>
+
+      <div class="end-summary" id="ch3-end-summary"></div>
+
+      <div class="end-teaser">
+        <div class="teaser-label">下一章預告 · 第四章：時間變異管理局（TVA）</div>
+        <p>
+          在復古官僚氣息與浩瀚時間線交錯的 TVA 總部裡，無限寶石只不過是抽屜裡的鎮紙。洛基將遇見分析師莫比烏斯，面對神祕的女性時間變體希爾維，並一步步踏上成為「時間之神」的終極道路……
+        </p>
+      </div>
+
+      <div class="end-actions">
+        <button id="btn-enter-chapter4" class="btn-primary">進入第四章</button>
+        <button id="btn-replay-chapter3" class="btn-secondary">重新遊玩第三章</button>
+        <button id="btn-ch3-back-title" class="btn-secondary">回到標題畫面</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第四章結尾畫面 -->
+  <div id="chapter4-end-screen" class="overlay">
+    <div class="end-card end-card-multiverse">
+      <div class="end-crest multiverse-crest">✦ 第四章完成 ✦</div>
+      <h2 class="end-title">時間變異管理局</h2>
+      <p class="end-quote">
+        「我曾經只想坐上王座，如今卻親眼看見神聖時間線在眼前裂成無限多元宇宙……這一切才正要開始。」
+      </p>
+
+      <div class="end-unlock-box multiverse-box">
+        <div class="unlock-badge multiverse-badge">多元宇宙誕生</div>
+        <div class="unlock-name">神聖時間線無限分岔 · 臨界點已過</div>
+        <div class="unlock-desc">
+          希爾維在時間盡頭城堡親手終結了遺留之人，被壓抑億萬年的時間線瞬間分裂出無數璀璨分支。被推回 TVA 總部的洛基，將獨自面對一個面目全非的世界與迫在眉睫的崩潰危機。
+        </div>
+      </div>
+
+      <div class="end-summary" id="ch4-end-summary"></div>
+
+      <div class="end-teaser">
+        <div class="teaser-label">下一章預告 · 第五章：時間滑移</div>
+        <p>
+          神聖時間線失控擴張，時間織機瀕臨超載崩毀！洛基突然在過去、現在與未來之間不受控制地「時間滑移」，莫比烏斯竟完全不認得他……詭計之神必須學會掌控時間本身，迎向「時間之神」的終極宿命。
+        </p>
+      </div>
+
+      <div class="end-actions">
+        <button id="btn-enter-chapter5" class="btn-primary">進入第五章：時間滑移</button>
+        <button id="btn-replay-chapter4" class="btn-secondary">重新遊玩第四章</button>
+        <button id="btn-ch4-back-title" class="btn-secondary">回到標題畫面</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第五章結尾畫面 -->
+  <div id="chapter5-end-screen" class="overlay">
+    <div class="end-card end-card-timeslip">
+      <div class="end-crest timeslip-crest">✦ 第五章完成 ✦</div>
+      <h2 class="end-title">時間滑移</h2>
+      <p class="end-quote">
+        「我試過數百年、重來無數次……終於明白沒有任何機器裝得下無限。若要守住所有人的自由，我必須親手走向織布機。」
+      </p>
+
+      <div class="end-unlock-box timeslip-box">
+        <div class="unlock-badge timeslip-badge">領悟真諦</div>
+        <div class="unlock-name">拒絕奪走自由 · 踏向終極抉擇</div>
+        <div class="unlock-desc">
+          洛基拒絕殺死希爾維，也拒絕把多元宇宙重新關回單一神聖時間線。穿越翡翠時間門，他即將在織布機走廊向摯友道別，迎接成為「時間之神」的榮耀宿命。
+        </div>
+      </div>
+
+      <div class="end-summary" id="ch5-end-summary"></div>
+
+      <div class="end-teaser">
+        <div class="teaser-label">最終章 · 終章：時間之神</div>
+        <p>
+          這不是一場對決王座的戰鬥，而是洛基一生的最終收束——告別莫比烏斯與希爾維，摧毀時間織布機，親手一條條握住瀕死分支，讓它們綻放為永恆的世界樹。
+        </p>
+      </div>
+
+      <div class="end-actions">
+        <button id="btn-enter-chapter6" class="btn-primary">進入終章：時間之神</button>
+        <button id="btn-replay-chapter5" class="btn-secondary">重新遊玩第五章</button>
+        <button id="btn-ch5-back-title" class="btn-secondary">回到標題畫面</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 終章全劇終畫面（時間之神登基 → 解鎖世界樹自由模式！） -->
+  <div id="chapter6-end-screen" class="overlay">
+    <div class="end-card end-card-god">
+      <div class="end-crest god-crest">✦ 全劇終 · 時間之神 ✦</div>
+      <h2 class="end-title">洛基：時間之神</h2>
+      <p class="end-quote">
+        「我知道我需要成為什麼樣的神。為了你。為了我們所有人。」
+      </p>
+
+      <div class="end-unlock-box god-box">
+        <div class="unlock-badge god-badge">榮耀的使命 · 自由模式解鎖</div>
+        <div class="unlock-name">世界樹（Yggdrasil）自由漫遊與全 10 套變體皮膚解鎖！</div>
+        <div class="unlock-desc">
+          萬千時間分支化作參天翡翠世界樹，你已成為守護多元宇宙的時間之神！現在可以自由漫步世界樹聖殿，走進任意一條時間分支重溫所有章節，並隨時切換時間之神、女版洛基、Sylvie、老年、小孩、鱷魚、總統與吹牛洛基等全部變體皮膚！
+        </div>
+      </div>
+
+      <div class="end-summary" id="ch6-end-summary"></div>
+
+      <div class="end-actions">
+        <button id="btn-enter-worldtree" class="btn-primary">🌳 踏入世界樹自由模式</button>
+        <button id="btn-replay-chapter6" class="btn-secondary">重溫終章</button>
+        <button id="btn-ch6-back-title" class="btn-secondary">回到標題畫面</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
